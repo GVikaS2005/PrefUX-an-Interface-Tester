@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PrefUX Admin</title>
+<style>
+:root{
+  --bg:#0d1117;--bg2:#161b22;--bg3:#21262d;
+  --tx:#e6edf3;--mu:#8b949e;--bd:#30363d;
+  --pr:#238636;--pr2:#2ea043;
+  --ac:#1f6feb;--ac2:#388bfd;
+  --ok:#1a7f37;--wrn:#9a6700;--err:#b91c1c;
+  --ok-bg:#0d4429;--wrn-bg:#3d2a00;--err-bg:#450a0a;
+  font-family:'Segoe UI',system-ui,monospace;font-size:13px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);min-height:100vh}
+
+/* ---- Login ---- */
+#login-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh}
+#login-box{background:var(--bg2);border:1px solid var(--bd);border-radius:8px;padding:32px 36px;width:340px;text-align:center}
+#login-box h1{font-size:18px;margin-bottom:4px}
+#login-box p{color:var(--mu);font-size:12px;margin-bottom:20px}
+#login-box input{width:100%;padding:8px 10px;background:var(--bg3);border:1px solid var(--bd);border-radius:6px;color:var(--tx);font:inherit;margin-bottom:10px;text-align:center;letter-spacing:2px}
+#login-box input:focus{outline:none;border-color:var(--ac2)}
+#login-box button{width:100%;padding:8px;background:var(--pr);color:#fff;border:none;border-radius:6px;cursor:pointer;font:inherit;font-weight:600}
+#login-box button:hover{background:var(--pr2)}
+#login-err{color:#f85149;font-size:12px;margin-top:8px;min-height:16px}
+
+/* ---- App shell ---- */
+#app{display:none;flex-direction:column;min-height:100vh}
+header{background:var(--bg2);border-bottom:1px solid var(--bd);padding:10px 20px;display:flex;align-items:center;justify-content:space-between}
+header h1{font-size:14px;font-weight:700;letter-spacing:.5px}
+header span{color:var(--mu);font-size:11px}
+nav{background:var(--bg2);border-bottom:1px solid var(--bd);padding:0 20px;display:flex;gap:2px}
+nav button{background:none;border:none;color:var(--mu);padding:9px 14px;cursor:pointer;font:inherit;font-size:12px;border-bottom:2px solid transparent}
+nav button.on{color:var(--tx);border-bottom-color:var(--ac2)}
+nav button:hover{color:var(--tx)}
+main{flex:1;padding:20px;max-width:1100px;width:100%}
+
+/* ---- Cards ---- */
+.card{background:var(--bg2);border:1px solid var(--bd);border-radius:8px;padding:14px 16px;margin-bottom:14px}
+.card h2{font-size:13px;margin-bottom:10px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px}
+
+/* ---- KPI row ---- */
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--bg3);border:1px solid var(--bd);border-radius:6px;padding:12px;text-align:center}
+.kpi-val{font-size:26px;font-weight:700;color:var(--tx)}
+.kpi-lbl{font-size:11px;color:var(--mu);margin-top:2px}
+
+/* ---- Tables ---- */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:6px 10px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
+th{background:var(--bg3);color:var(--mu);font-weight:600;position:sticky;top:0}
+tr:hover td{background:var(--bg3)}
+
+/* ---- Badges ---- */
+.badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:600}
+.b-ok{background:var(--ok-bg);color:#3fb950}
+.b-wrn{background:var(--wrn-bg);color:#e3b341}
+.b-err{background:var(--err-bg);color:#f85149}
+.b-mu{background:var(--bg3);color:var(--mu)}
+.b-ac{background:#0d2a4a;color:var(--ac2)}
+
+/* ---- Misc ---- */
+.mu{color:var(--mu)}
+.section-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.section-hd h2{font-size:14px}
+.refresh-btn{font:inherit;font-size:11px;padding:4px 10px;background:var(--bg3);border:1px solid var(--bd);color:var(--tx);border-radius:5px;cursor:pointer}
+.refresh-btn:hover{border-color:var(--ac2)}
+.msg-box{background:var(--bg3);border-left:3px solid var(--bd);border-radius:0 4px 4px 0;padding:8px 12px;margin-bottom:8px;font-size:12px}
+.msg-box .msg-meta{color:var(--mu);font-size:11px;margin-bottom:4px}
+
+/* ---- Chart cards (shared markup with the Report page, see js/charts.js) ---- */
+.stat-card{background:var(--bg2);border:1px solid var(--bd);border-radius:8px;padding:14px 16px;margin-bottom:14px}
+.stat-card h2{font-size:13px;margin-bottom:10px;color:var(--tx);text-transform:none;letter-spacing:0}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.stat-box{background:var(--bg3);border:1px solid var(--bd);border-radius:6px;padding:12px}
+.stat-lbl{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.4px}
+.chart-scroll{overflow-x:auto}
+#loading{text-align:center;padding:40px;color:var(--mu)}
+input[type=text]{background:var(--bg3);border:1px solid var(--bd);border-radius:5px;color:var(--tx);font:inherit;padding:4px 8px;font-size:12px;width:200px}
+input[type=text]:focus{outline:none;border-color:var(--ac2)}
+</style>
+</head>
+<body>
+
+<!-- Login screen -->
+<div id="login-wrap">
+  <div id="login-box">
+    <h1>PrefUX Admin</h1>
+    <p class="mu">Researcher access only. Enter the export key from <code>config.json</code>.</p>
+    <input type="password" id="key-input" placeholder="Export key" autocomplete="off">
+    <button id="key-submit">Access Dashboard</button>
+    <div id="login-err"></div>
+  </div>
+</div>
+
+<!-- Admin app -->
+<div id="app">
+  <header>
+    <h1>PrefUX &mdash; Business &amp; Researcher Admin Dashboard</h1>
+    <span id="hd-meta"></span>
+  </header>
+  <nav>
+    <button class="on" data-tab="final">Final Analysis</button>
+    <button data-tab="overview">Overview</button>
+    <button data-tab="testers">Testers</button>
+    <button data-tab="tasks">Task Stats</button>
+    <button data-tab="charts">Visualizations</button>
+    <button data-tab="feedback">Feedback Inbox</button>
+    <button data-tab="exports">Data Exports</button>
+  </nav>
+  <main id="main">
+    <div id="loading">Loading&hellip;</div>
+  </main>
+</div>
+
+<script src="js/charts.js"></script>
+<script>
+/* ===== State ===== */
+let KEY = '';
+let DATA = null;
+
+/* ===== Auth ===== */
+document.getElementById('key-submit').onclick = () => tryLogin();
+document.getElementById('key-input').addEventListener('keydown', e => { if (e.key === 'Enter') tryLogin(); });
+
+async function tryLogin() {
+  const k = document.getElementById('key-input').value.trim();
+  const err = document.getElementById('login-err');
+  if (!k) { err.textContent = 'Please enter the export key.'; return; }
+  err.textContent = '';
+  try {
+    const r = await fetch('/api/admin/overview?key=' + encodeURIComponent(k));
+    if (!r.ok) { err.textContent = 'Access denied — wrong key.'; return; }
+    DATA = await r.json();
+    KEY = k;
+    document.getElementById('login-wrap').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    document.getElementById('hd-meta').textContent = 'Key authenticated \u2022 ' + new Date().toLocaleTimeString();
+    renderTab('final');
+  } catch(e) {
+    err.textContent = 'Could not reach server. Is the backend running?';
+  }
+}
+
+/* ===== Navigation ===== */
+document.querySelector('nav').addEventListener('click', e => {
+  const b = e.target.closest('button[data-tab]');
+  if (!b) return;
+  document.querySelectorAll('nav button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  renderTab(b.dataset.tab);
+});
+
+async function refreshData() {
+  try {
+    const r = await fetch('/api/admin/overview?key=' + encodeURIComponent(KEY));
+    if (r.ok) DATA = await r.json();
+    document.getElementById('hd-meta').textContent = 'Refreshed \u2022 ' + new Date().toLocaleTimeString();
+  } catch(e) {}
+}
+
+function currentTab() {
+  return document.querySelector('nav button.on')?.dataset.tab || 'overview';
+}
+
+function el(tag, attr, inner) {
+  const e = document.createElement(tag);
+  if (attr) Object.entries(attr).forEach(([k, v]) => { if (k === 'class') e.className = v; else e.setAttribute(k, v); });
+  if (inner !== undefined) e.innerHTML = inner;
+  return e;
+}
+
+/* ===== Render dispatcher ===== */
+function renderTab(tab) {
+  const main = document.getElementById('main');
+  if (!DATA) { main.innerHTML = '<div id="loading">No data.</div>'; return; }
+  if (tab === 'final')     renderFinalAnalysis(main);
+  if (tab === 'overview')  renderOverview(main);
+  if (tab === 'testers')   renderTesters(main);
+  if (tab === 'tasks')     renderTasks(main);
+  if (tab === 'charts')    renderCharts(main);
+  if (tab === 'feedback')  renderFeedback(main);
+  if (tab === 'exports')   renderExports(main);
+}
+
+/* ===== FINAL ANALYSIS (BUSINESS OWNER EXECUTIVE VIEW) ===== */
+function renderFinalAnalysis(main) {
+  const fa = DATA.finalAnalysis || {};
+  const s  = DATA.summary || {};
+  const iA = (fa.interfaces && fa.interfaces.A) || {};
+  const iB = (fa.interfaces && fa.interfaces.B) || {};
+  const st = fa.stats || {};
+
+  const winBadge = fa.winner === 'B'
+    ? '<span class="badge b-ok" style="font-size:12px;padding:4px 10px">Winner: Interface B (Top Nav)</span>'
+    : fa.winner === 'A'
+    ? '<span class="badge b-ac" style="font-size:12px;padding:4px 10px">Winner: Interface A (Sidebar)</span>'
+    : fa.winner === 'Tie'
+    ? '<span class="badge b-wrn" style="font-size:12px;padding:4px 10px">Comparable / Tie</span>'
+    : '<span class="badge b-mu" style="font-size:12px;padding:4px 10px">Awaiting Data</span>';
+
+  const fmt = (v, suffix='') => (v !== null && v !== undefined) ? (v + suffix) : '—';
+  const statRow = (label, obj, lowerIsBetter) => {
+    if (!obj || !obj.n) return `<tr><td><b>${label}</b></td><td colspan="6" class="mu">No paired tester data yet</td></tr>`;
+    const diff = obj.meanDiff !== null ? ((obj.meanDiff > 0 ? '+' : '') + obj.meanDiff) : '—';
+    const sig = obj.isSignificant
+      ? '<span class="badge b-ok">Significant (p &lt; 0.05)</span>'
+      : '<span class="badge b-wrn">Trend (p &ge; 0.05)</span>';
+    return `<tr>
+      <td><b>${label}</b></td>
+      <td>${obj.n}</td>
+      <td>${fmt(obj.meanA)}</td>
+      <td>${fmt(obj.meanB)}</td>
+      <td><b>${diff}</b></td>
+      <td>t(${obj.df}) = ${fmt(obj.tStat)} &nbsp;|&nbsp; p = ${fmt(obj.pVal)}</td>
+      <td>d = ${fmt(obj.cohensD)} <span class="mu">(${esc(obj.effectDesc)})</span> ${sig}</td>
+    </tr>`;
+  };
+
+  const tlxDims = [
+    ['mental_demand', 'Mental Demand'],
+    ['physical_demand', 'Physical Demand'],
+    ['temporal_demand', 'Temporal Demand'],
+    ['performance', 'Performance'],
+    ['effort', 'Effort'],
+    ['frustration', 'Frustration']
+  ];
+
+  main.innerHTML = `
+    <div class="section-hd" style="margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <div>
+        <h2 style="font-size:16px">Final UI Product Analysis (All ${s.total || 0} Testers)</h2>
+        <span class="mu" style="font-size:11px">Cohort-wide decision summary across completed &amp; active participant sessions (${s.complete || 0} fully complete, ${s.partial || 0} partial)</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="refresh-btn" id="fa-dl">&#8595; Download Executive Report</button>
+        <button class="refresh-btn" id="fa-refresh">&#8635; Refresh</button>
+      </div>
+    </div>
+
+    <!-- Verdict Banner -->
+    <div class="card" style="border-left:4px solid ${fa.winner === 'B' ? '#3fb950' : (fa.winner === 'A' ? '#388bfd' : '#8b949e')}">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+        <div>
+          <div class="mu" style="font-size:11px;text-transform:uppercase;letter-spacing:.5px">Final Recommendation</div>
+          <div style="font-size:18px;font-weight:700;margin-top:2px">${esc(fa.winnerLabel || 'Awaiting Test Sessions')}</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          ${winBadge}
+          <span class="badge b-mu">Scorecard: A ${fa.pointsA || 0} &ndash; ${fa.pointsB || 0} B</span>
+        </div>
+      </div>
+      <p class="mu" style="font-size:12px;margin-bottom:8px">${esc(fa.confidence || '')}</p>
+      ${(fa.insights && fa.insights.length) ? `
+        <ul style="padding-left:18px;font-size:12px;line-height:1.65;color:var(--tx)">
+          ${fa.insights.map(x => `<li>${esc(x)}</li>`).join('')}
+        </ul>
+      ` : '<p class="mu" style="font-size:12px">Run sessions on Interface A and B to generate cohort-wide statistical conclusions.</p>'}
+    </div>
+
+    <!-- Aggregate KPI Row -->
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="kpi-val">${fmt(iB.meanSus)} <span class="mu" style="font-size:13px">vs ${fmt(iA.meanSus)}</span></div>
+        <div class="kpi-lbl">Mean SUS (B vs A)</div>
+        <div class="mu" style="font-size:10px;margin-top:3px">B: ${iB.susGrade ? iB.susGrade.grade : '—'} | A: ${iA.susGrade ? iA.susGrade.grade : '—'} (Benchmark 68)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">${fmt(iB.meanTlx)} <span class="mu" style="font-size:13px">vs ${fmt(iA.meanTlx)}</span></div>
+        <div class="kpi-lbl">Mean NASA-TLX (B vs A)</div>
+        <div class="mu" style="font-size:10px;margin-top:3px">Lower cognitive load is better</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">${fmt(iB.meanTime,'s')} <span class="mu" style="font-size:13px">vs ${fmt(iA.meanTime,'s')}</span></div>
+        <div class="kpi-lbl">Mean Task Time (B vs A)</div>
+        <div class="mu" style="font-size:10px;margin-top:3px">Clicks/task: ${fmt(iB.clicksPerTask)} vs ${fmt(iA.clicksPerTask)}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">${fmt(iB.successRate,'%')} <span class="mu" style="font-size:13px">vs ${fmt(iA.successRate,'%')}</span></div>
+        <div class="kpi-lbl">Success Rate (B vs A)</div>
+        <div class="mu" style="font-size:10px;margin-top:3px">Completed: ${iB.tasksCompleted || 0}/${iB.tasksAttempted || 0} vs ${iA.tasksCompleted || 0}/${iA.tasksAttempted || 0}</div>
+      </div>
+    </div>
+
+    <!-- Decision Scorecard -->
+    <div class="card">
+      <h2>Executive Decision Scorecard</h2>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Evaluation Dimension</th><th>Interface A (Sidebar)</th><th>Interface B (Top Nav)</th><th>Winner</th><th>Delta / Note</th></tr></thead>
+          <tbody>
+            ${(fa.scorecard && fa.scorecard.length) ? fa.scorecard.map(r => `
+              <tr>
+                <td><b>${esc(r.metric)}</b></td>
+                <td>${esc(r.a)}</td>
+                <td>${esc(r.b)}</td>
+                <td>${r.winner === 'B' ? '<span class="badge b-ok">Interface B</span>' : (r.winner === 'A' ? '<span class="badge b-ac">Interface A</span>' : '<span class="badge b-mu">Tie</span>')}</td>
+                <td class="mu">${esc(r.note)}</td>
+              </tr>`).join('') : '<tr><td colspan="5" class="mu">Need data from both interfaces to build scorecard.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Cohort Statistical Modelling -->
+    <div class="card">
+      <h2>Cohort-Wide Statistical Modelling (Within-Subjects Paired t-Test)</h2>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Metric</th><th>Paired N</th><th>Mean A</th><th>Mean B</th><th>Mean Diff (B&minus;A)</th><th>t-Statistic &amp; p-Value</th><th>Effect Size (Cohen&apos;s d) &amp; Significance</th></tr></thead>
+          <tbody>
+            ${statRow('Task Time (seconds)', st.time, true)}
+            ${statRow('Usability (SUS Score)', st.sus, false)}
+            ${statRow('Workload (NASA-TLX)', st.tlx, true)}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Two-column detail: NASA-TLX Dimensions & Age Group Breakdown -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px">
+      <div class="card">
+        <h2>NASA-TLX Workload Dimensions (Cohort Averages)</h2>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Dimension</th><th>Interface A</th><th>Interface B</th><th>Diff (B&minus;A)</th></tr></thead>
+            <tbody>
+              ${tlxDims.map(([k, lbl]) => {
+                const vA = iA.tlxDims ? iA.tlxDims[k] : null;
+                const vB = iB.tlxDims ? iB.tlxDims[k] : null;
+                const d  = (vA !== null && vB !== null) ? +(vB - vA).toFixed(1) : null;
+                return `<tr><td>${lbl}</td><td>${fmt(vA)}</td><td>${fmt(vB)}</td><td class="mu">${d !== null ? ((d > 0 ? '+' : '') + d) : '—'}</td></tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Demographic Breakdown by Age Group</h2>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Age Group</th><th>Active</th><th>Time A / B</th><th>SUS A / B</th><th>TLX A / B</th></tr></thead>
+            <tbody>
+              ${(fa.ageGroups || []).map(g => `
+                <tr>
+                  <td><b>${esc(g.label)}</b></td>
+                  <td>${g.count}</td>
+                  <td>${fmt(g.timeA,'s')} / ${fmt(g.timeB,'s')}</td>
+                  <td>${fmt(g.susA)} / ${fmt(g.susB)}</td>
+                  <td>${fmt(g.tlxA)} / ${fmt(g.tlxB)}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('fa-refresh').onclick = async () => { await refreshData(); renderFinalAnalysis(main); };
+  document.getElementById('fa-dl').onclick = () => downloadExecutiveReport(DATA);
+}
+
+function downloadExecutiveReport(data) {
+  const fa = data.finalAnalysis || {};
+  const s  = data.summary || {};
+  const iA = (fa.interfaces && fa.interfaces.A) || {};
+  const iB = (fa.interfaces && fa.interfaces.B) || {};
+  const now = new Date().toLocaleString();
+  const fmt = (v, suf='') => (v !== null && v !== undefined) ? (v + suf) : '—';
+
+  const html = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>PrefUX Executive Analysis Report</title>
+<style>
+  body{font-family:"Segoe UI",system-ui,sans-serif;font-size:13px;color:#1a1a1a;padding:28px 34px;max-width:960px;margin:auto}
+  h1{font-size:21px;margin-bottom:4px} h2{font-size:14px;color:#0969da;border-bottom:1px solid #d0d7de;padding-bottom:4px;margin:20px 0 8px}
+  .meta{color:#555;font-size:12px;margin-bottom:16px}
+  .verdict{background:#f6f8fa;border:1px solid #d0d7de;border-left:4px solid #1a7f37;padding:12px 16px;border-radius:6px;margin-bottom:16px}
+  table{width:100%;border-collapse:collapse;margin-bottom:12px} th,td{padding:6px 8px;border:1px solid #d0d7de;text-align:left} th{background:#f6f8fa}
+  ul{padding-left:20px;line-height:1.6}
+</style></head><body>
+  <h1>PrefUX — Final UI Analysis &amp; Business Decision Report</h1>
+  <p class="meta">Participants Tracked: <b>${s.total || 0}</b> (Complete: ${s.complete || 0}, Partial: ${s.partial || 0}) &nbsp;|&nbsp; Generated: ${esc(now)}</p>
+  <div class="verdict">
+    <div style="font-size:16px;font-weight:700">${esc(fa.winnerLabel || 'Awaiting Data')}</div>
+    <div style="color:#555;font-size:12px;margin:4px 0 8px">${esc(fa.confidence || '')} (Scorecard: A ${fa.pointsA || 0} – ${fa.pointsB || 0} B)</div>
+    <ul>${(fa.insights || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+  </div>
+  <h2>Executive Decision Scorecard</h2>
+  <table><thead><tr><th>Dimension</th><th>Interface A (Sidebar)</th><th>Interface B (Top Nav)</th><th>Winner</th><th>Note</th></tr></thead>
+  <tbody>${(fa.scorecard || []).map(r => `<tr><td><b>${esc(r.metric)}</b></td><td>${esc(r.a)}</td><td>${esc(r.b)}</td><td>${esc(r.winner)}</td><td>${esc(r.note)}</td></tr>`).join('')}</tbody></table>
+  <h2>Cohort Statistical Modelling (Paired t-Test)</h2>
+  <table><thead><tr><th>Metric</th><th>Paired N</th><th>Mean A</th><th>Mean B</th><th>Diff (B−A)</th><th>t / p-value</th><th>Cohen's d</th></tr></thead>
+  <tbody>
+    ${['time','sus','tlx'].map(k => {
+      const o = (fa.stats && fa.stats[k]) || {};
+      return `<tr><td><b>${k.toUpperCase()}</b></td><td>${o.n || 0}</td><td>${fmt(o.meanA)}</td><td>${fmt(o.meanB)}</td><td>${fmt(o.meanDiff)}</td><td>t(${o.df||0})=${fmt(o.tStat)}, p=${fmt(o.pVal)}</td><td>${fmt(o.cohensD)} (${esc(o.effectDesc||'')})</td></tr>`;
+    }).join('')}
+  </tbody></table>
+  <h2>Aggregate Interface Metrics</h2>
+  <table><thead><tr><th>Metric</th><th>Interface A</th><th>Interface B</th></tr></thead><tbody>
+    <tr><td>Mean SUS Score</td><td>${fmt(iA.meanSus)}</td><td>${fmt(iB.meanSus)}</td></tr>
+    <tr><td>Mean NASA-TLX Raw</td><td>${fmt(iA.meanTlx)}</td><td>${fmt(iB.meanTlx)}</td></tr>
+    <tr><td>Mean Task Time</td><td>${fmt(iA.meanTime,'s')}</td><td>${fmt(iB.meanTime,'s')}</td></tr>
+    <tr><td>Task Success Rate</td><td>${fmt(iA.successRate,'%')}</td><td>${fmt(iB.successRate,'%')}</td></tr>
+  </tbody></table>
+</body></html>`;
+
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'PrefUX_Executive_Report_' + new Date().toISOString().slice(0,10) + '.html';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); document.body.removeChild(a); }, 1000);
+}
+
+/* ===== OVERVIEW ===== */
+function renderOverview(main) {
+  const s = DATA.summary;
+  const pct = n => s.total ? Math.round(n / s.total * 100) : 0;
+
+  main.innerHTML = `
+    <div class="section-hd" style="margin-bottom:16px">
+      <h2 style="font-size:16px">Session Overview</h2>
+      <button class="refresh-btn" id="ov-refresh">&#8635; Refresh</button>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-val">${s.total}</div><div class="kpi-lbl">Total Testers</div></div>
+      <div class="kpi"><div class="kpi-val" style="color:#3fb950">${s.complete}</div><div class="kpi-lbl">Fully Complete</div></div>
+      <div class="kpi"><div class="kpi-val" style="color:#e3b341">${s.partial}</div><div class="kpi-lbl">Partial (1 Interface)</div></div>
+      <div class="kpi"><div class="kpi-val" style="color:#388bfd">${s.started}</div><div class="kpi-lbl">In Progress</div></div>
+      <div class="kpi"><div class="kpi-val" style="color:var(--mu)">${s.none}</div><div class="kpi-lbl">Not Started</div></div>
+      <div class="kpi"><div class="kpi-val">${s.totalSessions}</div><div class="kpi-lbl">Sessions Ended</div></div>
+      <div class="kpi"><div class="kpi-val">${s.totalFeedback}</div><div class="kpi-lbl">Feedback Msgs</div></div>
+      <div class="kpi"><div class="kpi-val">${s.totalClicks}</div><div class="kpi-lbl">Total Clicks</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Completion Progress</h2>
+      <div style="display:flex;gap:0;height:18px;border-radius:4px;overflow:hidden;margin-bottom:8px">
+        <div style="width:${pct(s.complete)}%;background:#1a7f37" title="Complete ${s.complete}"></div>
+        <div style="width:${pct(s.partial)}%;background:#9a6700" title="Partial ${s.partial}"></div>
+        <div style="width:${pct(s.started)}%;background:#1f6feb" title="Started ${s.started}"></div>
+        <div style="flex:1;background:var(--bg3)" title="Not started ${s.none}"></div>
+      </div>
+      <div style="display:flex;gap:16px;font-size:11px;color:var(--mu)">
+        <span><span style="color:#3fb950">&#9632;</span> Complete ${pct(s.complete)}%</span>
+        <span><span style="color:#e3b341">&#9632;</span> Partial ${pct(s.partial)}%</span>
+        <span><span style="color:#388bfd">&#9632;</span> In progress ${pct(s.started)}%</span>
+        <span><span style="color:var(--mu)">&#9632;</span> Not started ${pct(s.none)}%</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Quick Tester Status</h2>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>Dept</th><th>Status</th><th>First Iface</th><th>SUS A</th><th>SUS B</th><th>TLX A</th><th>TLX B</th><th>Last Active</th></tr></thead>
+          <tbody>
+            ${DATA.testers.map(t => `<tr>
+              <td><b>${t.id}</b></td>
+              <td>${t.name}</td>
+              <td style="color:var(--mu)">${t.dept}</td>
+              <td>${statusBadge(t.status)}</td>
+              <td style="color:var(--mu)">${t.firstIface}</td>
+              <td>${t.A.susScore !== null ? t.A.susScore : '<span class="mu">—</span>'}</td>
+              <td>${t.B.susScore !== null ? t.B.susScore : '<span class="mu">—</span>'}</td>
+              <td>${t.A.tlxRaw !== null ? t.A.tlxRaw : '<span class="mu">—</span>'}</td>
+              <td>${t.B.tlxRaw !== null ? t.B.tlxRaw : '<span class="mu">—</span>'}</td>
+              <td style="color:var(--mu);font-size:11px">${t.lastActive || '—'}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  document.getElementById('ov-refresh').onclick = async () => {
+    await refreshData(); renderOverview(main);
+  };
+}
+
+/* ===== TESTERS ===== */
+function renderTesters(main) {
+  let filter = '';
+  function draw() {
+    const list = DATA.testers.filter(t =>
+      !filter || t.id.includes(filter.toUpperCase()) || t.name.toLowerCase().includes(filter.toLowerCase())
+    );
+    document.getElementById('tester-tbody').innerHTML = list.map(t => `
+      <tr>
+        <td><b>${t.id}</b></td>
+        <td>${t.name}</td>
+        <td style="color:var(--mu)">${t.dept}</td>
+        <td style="color:var(--mu)">${t.age}</td>
+        <td>${statusBadge(t.status)}</td>
+        <td>${t.firstIface}</td>
+        <td>${checkCell(t.A.log)} ${checkCell(t.A.tlx)} ${checkCell(t.A.sus)}</td>
+        <td>${t.A.susScore !== null ? `<b>${t.A.susScore}</b>` : '<span class="mu">—</span>'}</td>
+        <td>${t.A.tlxRaw !== null ? t.A.tlxRaw : '<span class="mu">—</span>'}</td>
+        <td>${checkCell(t.B.log)} ${checkCell(t.B.tlx)} ${checkCell(t.B.sus)}</td>
+        <td>${t.B.susScore !== null ? `<b>${t.B.susScore}</b>` : '<span class="mu">—</span>'}</td>
+        <td>${t.B.tlxRaw !== null ? t.B.tlxRaw : '<span class="mu">—</span>'}</td>
+        <td style="color:var(--mu)">${t.tasksDone}✓ ${t.tasksGiveup > 0 ? `<span style="color:#f85149">${t.tasksGiveup}✗</span>` : ''}</td>
+        <td style="color:var(--mu);font-size:11px">${t.lastActive || '—'}</td>
+      </tr>`).join('') || '<tr><td colspan="14" class="mu" style="padding:12px">No testers match filter.</td></tr>';
+  }
+
+  main.innerHTML = `
+    <div class="section-hd" style="margin-bottom:12px">
+      <h2 style="font-size:16px">All Testers</h2>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="text" id="t-filter" placeholder="Filter by ID or name&hellip;">
+        <button class="refresh-btn" id="t-refresh">&#8635; Refresh</button>
+      </div>
+    </div>
+    <div class="card" style="padding:0">
+      <div class="tbl-wrap" style="max-height:calc(100vh - 200px);overflow:auto">
+        <table>
+          <thead><tr>
+            <th>ID</th><th>Name</th><th>Dept</th><th>Age</th><th>Status</th><th>1st</th>
+            <th>Interface A <span class="mu" style="font-weight:normal;font-size:10px">(log/tlx/sus)</span></th>
+            <th>SUS A</th><th>TLX A</th>
+            <th>Interface B <span class="mu" style="font-weight:normal;font-size:10px">(log/tlx/sus)</span></th>
+            <th>SUS B</th><th>TLX B</th>
+            <th>Tasks</th><th>Last Active</th>
+          </tr></thead>
+          <tbody id="tester-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <p class="mu" style="font-size:11px;margin-top:6px">Interface cols: log=interaction events, tlx=NASA-TLX submitted, sus=SUS submitted. ✓=done ✗=not yet.</p>
+  `;
+  draw();
+  document.getElementById('t-filter').oninput = e => { filter = e.target.value; draw(); };
+  document.getElementById('t-refresh').onclick = async () => { await refreshData(); draw(); };
+}
+
+/* ===== TASKS ===== */
+function renderTasks(main) {
+  const tasks = DATA.tasks;
+  main.innerHTML = `
+    <div class="section-hd" style="margin-bottom:12px">
+      <h2 style="font-size:16px">Task Performance Across All Testers</h2>
+      <button class="refresh-btn" id="tk-refresh">&#8635; Refresh</button>
+    </div>
+    <div class="card" style="padding:0">
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>Task Name</th>
+            <th>A: Done</th><th>A: Give-up</th><th>A: Success%</th><th>A: Avg Time</th>
+            <th>B: Done</th><th>B: Give-up</th><th>B: Success%</th><th>B: Avg Time</th>
+            <th>Harder on</th>
+          </tr></thead>
+          <tbody>
+            ${tasks.length ? tasks.map(t => {
+              const harderOn = (t.successA !== null && t.successB !== null)
+                ? (t.successA < t.successB ? '<span class="badge b-err">A</span>' : (t.successB < t.successA ? '<span class="badge b-wrn">B</span>' : '<span class="mu">—</span>'))
+                : '<span class="mu">—</span>';
+              return `<tr>
+                <td><b>${esc(t.name)}</b></td>
+                <td style="color:#3fb950">${t.doneA}</td>
+                <td style="color:#f85149">${t.giveupA}</td>
+                <td>${t.successA !== null ? successBadge(t.successA) : '<span class="mu">—</span>'}</td>
+                <td class="mu">${t.avgTimeA !== null ? t.avgTimeA + 's' : '—'}</td>
+                <td style="color:#3fb950">${t.doneB}</td>
+                <td style="color:#f85149">${t.giveupB}</td>
+                <td>${t.successB !== null ? successBadge(t.successB) : '<span class="mu">—</span>'}</td>
+                <td class="mu">${t.avgTimeB !== null ? t.avgTimeB + 's' : '—'}</td>
+                <td>${harderOn}</td>
+              </tr>`;
+            }).join('') : '<tr><td colspan="10" class="mu" style="padding:12px">No task records yet.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  document.getElementById('tk-refresh').onclick = async () => { await refreshData(); renderTasks(main); };
+}
+
+/* ===== VISUALIZATIONS (ALL TESTERS AGGREGATED) — inline SVG via js/charts.js, no Power BI, no Python ===== */
+function renderCharts(main) {
+  const fa = (DATA && DATA.finalAnalysis) || {};
+  const tasks = (DATA && DATA.tasks) || [];
+  const iA = fa.interfaces ? fa.interfaces.A : {};
+  const iB = fa.interfaces ? fa.interfaces.B : {};
+  const tlxDims = ['mental_demand','physical_demand','temporal_demand','performance','effort','frustration'];
+  const tlxLabels = { mental_demand:'Mental', physical_demand:'Physical', temporal_demand:'Temporal', performance:'Performance', effort:'Effort', frustration:'Frustration' };
+
+  const tasksWithData = tasks.filter(t => t.successA != null || t.successB != null);
+  const tasksWithTime = tasks.filter(t => t.avgTimeA != null || t.avgTimeB != null);
+
+  main.innerHTML = `
+    <div class="section-hd" style="margin-bottom:12px">
+      <h2 style="font-size:16px">Company Visualizations</h2>
+      <button class="refresh-btn" id="ch-refresh">&#8635; Refresh</button>
+    </div>
+    <p class="mu" style="font-size:11px;margin-bottom:14px">Computed live from every tester's logged sessions on this server — no external service, no manual refresh step.</p>
+
+    <div class="stat-grid" style="margin-bottom:14px">
+      ${pairBar({ label: 'Mean SUS Score (0–100, higher better)', valA: iA.meanSus, valB: iB.meanSus, decimals: 1, higherIsBetter: true })}
+      ${pairBar({ label: 'Mean NASA-TLX (0–100, lower better)', valA: iA.meanTlx, valB: iB.meanTlx, decimals: 1, higherIsBetter: false })}
+      ${pairBar({ label: 'Mean Task Time (s, lower better)', valA: iA.meanTime, valB: iB.meanTime, decimals: 1, unit: 's', higherIsBetter: false })}
+      ${pairBar({ label: 'Task Success Rate (%, higher better)', valA: iA.successRate, valB: iB.successRate, decimals: 0, unit: '%', higherIsBetter: true })}
+    </div>
+
+    ${chartCard('Task Success Rate by Task', 'Share of attempts completed without giving up, Interface A vs B', `
+      <div class="chart-scroll">${groupedBarChart({
+        categories: tasksWithData.map(t => t.name.length > 14 ? t.name.slice(0,13) + '…' : t.name),
+        seriesA: tasksWithData.map(t => t.successA), seriesB: tasksWithData.map(t => t.successB),
+        unit: '%', decimals: 0
+      })}</div>
+    `)}
+
+    ${chartCard('Average Completion Time by Task', 'Mean seconds to finish each task, Interface A vs B', `
+      <div class="chart-scroll">${groupedBarChart({
+        categories: tasksWithTime.map(t => t.name.length > 14 ? t.name.slice(0,13) + '…' : t.name),
+        seriesA: tasksWithTime.map(t => t.avgTimeA), seriesB: tasksWithTime.map(t => t.avgTimeB),
+        unit: 's', decimals: 1
+      })}</div>
+    `)}
+
+    ${chartCard('NASA-TLX Workload Subscales', 'Average of each workload dimension across all testers, Interface A vs B (0–100, lower is better)', `
+      ${groupedBarChart({
+        categories: tlxDims.map(d => tlxLabels[d]),
+        seriesA: tlxDims.map(d => iA.tlxDims ? iA.tlxDims[d] : null),
+        seriesB: tlxDims.map(d => iB.tlxDims ? iB.tlxDims[d] : null),
+        decimals: 0
+      })}
+    `)}
+
+    ${chartCard('Performance by Age Group', 'Mean task time by age bracket, Interface A vs B', `
+      ${groupedBarChart({
+        categories: (fa.ageGroups || []).map(g => g.label),
+        seriesA: (fa.ageGroups || []).map(g => g.timeA), seriesB: (fa.ageGroups || []).map(g => g.timeB),
+        unit: 's', decimals: 1
+      })}
+    `)}
+  `;
+  document.getElementById('ch-refresh').onclick = async () => { await refreshData(); renderCharts(main); };
+}
+
+/* ===== FEEDBACK ===== */
+function renderFeedback(main) {
+  const fb = DATA.feedback;
+  main.innerHTML = `
+    <div class="section-hd" style="margin-bottom:12px">
+      <h2 style="font-size:16px">Feedback Inbox <span class="badge b-mu">${fb.length}</span></h2>
+      <button class="refresh-btn" id="fb-refresh">&#8635; Refresh</button>
+    </div>
+    ${fb.length ? fb.map(f => `
+      <div class="msg-box">
+        <div class="msg-meta">
+          <b>${esc(f.id)}</b> &nbsp;&bull;&nbsp; ${esc(f.date)} ${esc(f.time)}
+          &nbsp;&bull;&nbsp; <span class="badge b-mu">${esc(f.category)}</span>
+          &nbsp;&bull;&nbsp; Interface: <b>${esc(f.ui)}</b>
+          ${f.followup === 'YES' ? '&nbsp;&bull;&nbsp; <span class="badge b-ac">Open to follow-up</span>' : ''}
+        </div>
+        <div>${esc(f.message)}</div>
+      </div>`).join('') : '<div class="mu" style="padding:20px">No feedback submitted yet.</div>'}
+  `;
+  document.getElementById('fb-refresh').onclick = async () => { await refreshData(); renderFeedback(main); };
+}
+
+/* ===== EXPORTS ===== */
+function renderExports(main) {
+  const dl = (name, label, desc) => `
+    <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <div>
+        <b>${label}</b>
+        <p class="mu" style="font-size:11px;margin-top:3px">${desc}</p>
+      </div>
+      <a href="/export/${name}?key=${encodeURIComponent(KEY)}"
+         download="${name}"
+         style="background:var(--pr);color:#fff;padding:6px 14px;border-radius:5px;text-decoration:none;font-size:12px;white-space:nowrap">
+        &#8595; Download CSV
+      </a>
+    </div>`;
+
+  main.innerHTML = `
+    <h2 style="font-size:16px;margin-bottom:14px">Data Exports</h2>
+    <p class="mu" style="font-size:12px;margin-bottom:14px">Raw logs behind the Visualizations tab and the Final Analysis report. The export key is embedded automatically.</p>
+    ${dl('interaction_log.csv', 'Interaction Log', '14 columns — employee_id, age, interface, task, action, timestamp, elapsed_s, target, detail, result, …')}
+    ${dl('nasa_tlx.csv', 'NASA-TLX Workload Scores', '12 columns — employee_id, age, interface, date, timestamp, 6 dimensions + raw_tlx')}
+    ${dl('sus.csv', 'SUS System Usability Scale', '13 columns — employee_id, age, interface, date, timestamp, q1–q7, sus_score')}
+    <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <div>
+        <b>feedback.csv</b>
+        <p class="mu" style="font-size:11px;margin-top:3px">7 columns — date, timestamp, employee_id, category, interface, message, followup</p>
+      </div>
+      <a href="/export/feedback.csv?key=${encodeURIComponent(KEY)}"
+         download="feedback.csv"
+         style="background:var(--pr);color:#fff;padding:6px 14px;border-radius:5px;text-decoration:none;font-size:12px;white-space:nowrap">
+        &#8595; Download CSV
+      </a>
+    </div>
+    <p class="mu" style="font-size:11px;margin-top:4px">Note: feedback.csv export uses the same key validation but is served directly from disk.</p>
+  `;
+}
+
+/* ===== Helpers ===== */
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function statusBadge(st) {
+  if (st === 'complete') return '<span class="badge b-ok">Complete</span>';
+  if (st === 'partial')  return '<span class="badge b-wrn">Partial</span>';
+  if (st === 'started')  return '<span class="badge b-ac">In progress</span>';
+  return '<span class="badge b-mu">Not started</span>';
+}
+function checkCell(v) {
+  return v ? '<span style="color:#3fb950" title="done">&#10003;</span>' : '<span style="color:var(--bd)" title="not yet">&ndash;</span>';
+}
+function successBadge(pct) {
+  const cl = pct >= 80 ? 'b-ok' : (pct >= 50 ? 'b-wrn' : 'b-err');
+  return `<span class="badge ${cl}">${pct}%</span>`;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+TUKE Learn sample files for an A/B usability experiment.
+1. Read Coursework-Brief.pdf
+2. Inspect sample-data.csv
+3. Complete a report using Report-Template.docx
+4. Upload a practice submission via the assignment page.

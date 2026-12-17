@@ -1,0 +1,12 @@
+# Git and local configs
+.git
+.gitignore
+*.log
+*.zip
+scratch/
+
+# Sensitive or local build artifacts
+backend/logs/task_counts.json.bak
+backend/logs/*.tmp
+node_modules
+npm-debug.log*

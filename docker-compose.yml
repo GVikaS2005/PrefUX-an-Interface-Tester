@@ -1,0 +1,12 @@
+version: '3.8'
+
+services:
+  prefux-app:
+    build: .
+    container_name: prefux_app
+    ports:
+      - "3000:3000"
+    volumes:
+      # Persists interaction logs, surveys (SUS & NASA-TLX), and feedback on the host machine
+      - ./backend/logs:/app/backend/logs
+    restart: unless-stopped
